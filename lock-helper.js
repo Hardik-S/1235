@@ -25,3 +25,14 @@ export function normalizeWord(value) {
     .trim()
     .toLowerCase();
 }
+
+export function parseTreasureValue(value) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const normalizedValue = value.trim();
+  if (!/^\d+$/.test(normalizedValue)) {
+    return null;
+  }
+  return Number.parseInt(normalizedValue, 10);
+}

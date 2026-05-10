@@ -1,4 +1,4 @@
-import { ALL_WORDS, normalizeWord, TARGET_SEQUENCE } from './lock-helper.js';
+import { ALL_WORDS, normalizeWord, parseTreasureValue, TARGET_SEQUENCE } from './lock-helper.js';
 
 const KEY_PHRASE = 'atlas';
 const STORAGE_KEY = 'atlasOK';
@@ -272,8 +272,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const numericValues = values.map((value) => Number.parseInt(value, 10));
-      const invalidIndex = numericValues.findIndex((value) => Number.isNaN(value));
+      const numericValues = values.map((value) => parseTreasureValue(value));
+      const invalidIndex = numericValues.findIndex((value) => value == null);
       if (invalidIndex !== -1) {
         updateTreasureMessage(treasureMessage, TREASURE_INVALID_MESSAGE, 'error');
         const invalidInput = treasureInputs[invalidIndex];
