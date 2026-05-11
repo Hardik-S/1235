@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ananya's Half-Birthday Adventure - Modern Path</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="top-bar">
+        <div>
+          <p class="eyebrow">Legacy Rebuild Run</p>
+          <h1>Ananya's Half-Birthday Adventure</h1>
+          <p class="subtitle">A modernized moonlit quest preserving the original flow with richer guidance and state tracking.</p>
+        </div>
+        <section class="progress" aria-label="Adventure progress">
+          <span id="progressGate" class="chip chip--neutral" role="status" aria-live="polite">Gate: locked</span>
+          <span id="progressMap" class="chip chip--neutral" role="status" aria-live="polite">Map: locked</span>
+          <span id="progressSequence" class="chip chip--neutral" role="status" aria-live="polite">Sequence: not started</span>
+          <span id="progressReward" class="chip chip--neutral" role="status" aria-live="polite">Cache: sealed</span>
+        </section>
+      </header>
+
+      <nav class="step-nav" aria-label="Adventure steps">
+        <button type="button" class="step-nav__button" data-step="landing">Landing</button>
+        <button type="button" class="step-nav__button" data-step="map">Star Map</button>
+        <button type="button" class="step-nav__button" data-step="clue">Sequence</button>
+        <button type="button" class="step-nav__button" data-step="reward">Treasure Cache</button>
+      </nav>
+
+      <main>
+        <section id="landing" class="view" data-view="landing">
+          <article class="panel">
+            <h2>Moonlit Password</h2>
+            <p class="body-copy">Enter the moonlit password to begin. Existing behavior is unchanged, but the rebuilt flow now gives clearer steps, saved progress, and journey metrics.</p>
+
+            <form id="gateForm" class="inline-form" novalidate>
+              <label for="passwordInput" class="sr-only">Moonlit password</label>
+              <input
+                id="passwordInput"
+                type="text"
+                name="password"
+                inputmode="text"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="Share the moonlit password"
+                required
+              />
+              <button type="submit">Open the Moon Gate</button>
+            </form>
+            <p id="gateMessage" class="status status--default" role="status" aria-live="polite">Offer your moonlit password to begin your half-birthday adventure.</p>
+          </article>
+
+          <article class="panel panel--faint" aria-live="polite">
+            <h3>Adventure Journal</h3>
+            <ul id="journal" class="journal"></ul>
+          </article>
+        </section>
+
+        <section id="map" class="view" data-view="map" hidden>
+          <article class="panel panel--wide">
+            <h2>Star Chart Expedition</h2>
+            <p class="body-copy">A map surface from the legacy version is kept as a dedicated exploration step.</p>
+            <div class="map-frame">
+              <iframe
+                src="https://www.google.com/maps/d/u/0/embed?mid=1gmapNDxwT1NAWOiKRaxl_DWSC9Xx7uw&ehbc=2E312F"
+                title="Star Chart Expedition map"
+                loading="lazy"
+                allowfullscreen
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+          </article>
+        </section>
+
+        <section id="clue" class="view" data-view="clue" hidden>
+          <article class="panel panel--wide">
+            <h2>Celebration Sequence</h2>
+            <p class="body-copy">Choose six clues in order, then submit the full sequence before unlocking the cache.</p>
+
+            <div class="sequence-grid">
+              <section class="sequence-column">
+                <header>
+                  <h3>Clue Cache</h3>
+                  <p class="body-copy">Tap one clue to place it in the next empty slot.</p>
+                </header>
+                <ul id="clueDeck" class="clue-list" aria-label="Clue cache"></ul>
+              </section>
+
+              <section class="sequence-column">
+                <header>
+                  <h3>Sequence Alignment</h3>
+                  <p id="sequenceStatus" class="body-copy">Select clues to fill the timeline.</p>
+                </header>
+                <ol id="sequenceSlots" class="sequence-slots" aria-label="Chosen sequence"></ol>
+
+                <p id="sequenceMessage" class="status" role="status" aria-live="polite">Awaiting clues.</p>
+
+                <div class="inline-form inline-form--tight" role="group" aria-label="Sequence helpers">
+                  <button id="hintButton" type="button">Use Hint</button>
+                  <span id="hintBadge" class="chip chip--muted">Hints used: 0 / 2</span>
+                  <button id="sequenceReset" type="button">Clear Sequence</button>
+                </div>
+              </section>
+            </div>
+          </article>
+        </section>
+
+        <section id="reward" class="view" data-view="reward" hidden>
+          <article class="panel panel--wide">
+            <h2>Half-Birthday Cache</h2>
+            <p class="body-copy">Complete treasure values in the correct order to open the cache.</p>
+
+            <section id="rewardPanel" class="reward-panel" aria-live="polite" aria-label="Reward cache state">
+              <p id="treasureMessage" class="status status--default">Trace the star chart ledger and enter each value.</p>
+              <ul id="rewardSequence" class="reward-list"></ul>
+            </section>
+
+            <form id="rewardForm" class="reward-form" novalidate>
+              <fieldset>
+                <legend>Enter six values</legend>
+                <div class="reward-grid" id="rewardInputs"></div>
+              </fieldset>
+              <button id="rewardSubmit" type="submit">Open the Treasure Cache</button>
+            </form>
+
+            <div class="inline-form inline-form--tight" role="group" aria-label="Reward controls">
+              <button id="rewardReset" type="button">Restart Adventure</button>
+            </div>
+          </article>
+
+          <article class="panel" aria-live="polite" aria-label="Journey metrics">
+            <h3>Journey Metrics</h3>
+            <ul id="journeyMetrics" class="metrics"></ul>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
