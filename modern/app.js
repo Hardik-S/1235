@@ -11,6 +11,8 @@ const STAGE_KEYS = {
   journal: 'legacy1235-modern-journal',
 };
 
+const MAX_MOVE_TRAY_ENTRIES = 6;
+
 const DEFAULT_STATE = {
   gateUnlocked: false,
   activeView: 'landing',
@@ -26,6 +28,8 @@ const DEFAULT_STATE = {
   deckSeed: Date.now(),
   moveHistory: [],
 };
+
+let searchFilter = '';
 
 const normalizeWord = (value = '') =>
   String(value)
@@ -86,6 +90,29 @@ function syncMoveHistory() {
   if (elements.undoBadge) {
     elements.undoBadge.textContent = `Undo: ${appState.moveHistory.length}`;
   }
+  renderMoveTrail();
+}
+
+function renderMoveTrail() {
+  if (!elements.moveTrail) {
+    return;
+  }
+  elements.moveTrail.textContent = '';
+  const recent = appState.moveHistory.slice(-MAX_MOVE_TRAY_ENTRIES).reverse();
+  if (recent.length === 0) {
+    const none = document.createElement('li');
+    none.textContent = 'No sequence edits yet.';
+    none.className = 'move-empty';
+    elements.moveTrail.appendChild(none);
+    return;
+  }
+  recent.forEach((snapshot) => {
+    const item = document.createElement('li');
+    const label = snapshot?.reason ? String(snapshot.reason) : 'sequence change';
+    const time = snapshot?.timestamp ? new Date(snapshot.timestamp).toLocaleTimeString() : '';
+    item.textContent = time ? `${time} - ${label}` : label;
+    elements.moveTrail.appendChild(item);
+  });
 }
 
 function applyMoveSnapshot(snapshot = {}) {
@@ -125,10 +152,14 @@ const elements = {
     reward: document.getElementById('reward'),
   },
   journal: document.getElementById('journal'),
+  moveTrail: document.getElementById('moveTrail'),
   clueDeck: document.getElementById('clueDeck'),
   sequenceSlots: document.getElementById('sequenceSlots'),
   sequenceMessage: document.getElementById('sequenceMessage'),
   sequenceStatus: document.getElementById('sequenceStatus'),
+  clueSearch: document.getElementById('clueSearch'),
+  targetSlot: document.getElementById('targetSlot'),
+  clearClueSearch: document.getElementById('clearClueSearch'),
   undoSequence: document.getElementById('undoMove'),
   undoBadge: document.getElementById('undoBadge'),
   hintButton: document.getElementById('hintButton'),
@@ -247,6 +278,39 @@ function canAccess(view) {
   return false;
 }
 
+function getTargetSlotIndex() {
+  if (!elements.targetSlot) {
+    return null;
+  }
+  const raw = elements.targetSlot.value;
+  if (!raw || raw === 'auto') {
+    return null;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > ADVENTURE.targetSequence.length) {
+    return null;
+  }
+  return parsed - 1;
+}
+
+function getCluePoolForRender() {
+  const query = normalizeWord(searchFilter).trim();
+  if (!query) {
+    return wordPool;
+  }
+  return wordPool.filter((entry) => normalizeWord(entry.word).includes(query));
+}
+
+function resetClueFilter({ silent = false } = {}) {
+  searchFilter = '';
+  if (elements.clueSearch) {
+    elements.clueSearch.value = '';
+  }
+  if (!silent) {
+    renderDeck();
+  }
+}
+
 function setActiveView(view, { store = true } = {}) {
   if (!canAccess(view)) {
     return false;
@@ -341,7 +405,20 @@ function buildWordPool() {
 
 function renderDeck() {
   elements.clueDeck.textContent = '';
-  wordPool.forEach((entry) => {
+  const displayPool = getCluePoolForRender();
+  if (displayPool.length === 0) {
+    const li = document.createElement('li');
+    const p = document.createElement('p');
+    p.className = 'body-copy move-empty';
+    p.textContent = searchFilter
+      ? 'No clues match your filter. Try a simpler term or clear search.'
+      : 'No clues available right now.';
+    li.appendChild(p);
+    elements.clueDeck.appendChild(li);
+    return;
+  }
+
+  displayPool.forEach((entry) => {
     const li = document.createElement('li');
     const button = document.createElement('button');
     const placed = usedWordIds.has(entry.id);
@@ -353,17 +430,27 @@ function renderDeck() {
     button.setAttribute('aria-label', placed ? `${entry.word} already used` : `Add ${entry.word} to sequence`);
     button.addEventListener('click', () => {
       if (appState.puzzleSolved || placed) return;
-      const nextOpen = sequenceSlots.findIndex((value) => value === null);
-      if (nextOpen === -1) {
+      let targetSlot = getTargetSlotIndex();
+      if (targetSlot === null) {
+        targetSlot = sequenceSlots.findIndex((value) => value === null);
+      }
+      if (targetSlot === -1) {
         setSequenceMessage('All slots are full. Clear one before adding.', 'error');
         return;
       }
-      appState.moveHistory.push(createMoveSnapshot(`Added ${entry.word}`));
+      if (sequenceSlots[targetSlot]) {
+        const displaced = sequenceSlots[targetSlot];
+        appState.moveHistory.push(createMoveSnapshot(`Replaced slot ${targetSlot + 1}: ${displaced?.word || 'item'} -> ${entry.word}`));
+        usedWordIds.delete(displaced.id);
+        addJournal(`Replaced ${displaced?.word || 'item'} in slot ${targetSlot + 1} with ${entry.word}.`);
+      } else {
+        appState.moveHistory.push(createMoveSnapshot(`Added ${entry.word} to slot ${targetSlot + 1}`));
+        addJournal(`Added ${entry.word} to slot ${targetSlot + 1}.`);
+      }
       syncMoveHistory();
-      sequenceSlots[nextOpen] = { ...entry };
+      sequenceSlots[targetSlot] = { ...entry };
       usedWordIds.add(entry.id);
       appState.clueMoves += 1;
-      addJournal(`Added ${entry.word} to slot ${nextOpen + 1}.`);
       saveState();
       updatePuzzleState();
     });
@@ -510,6 +597,7 @@ function resetPuzzle({ persist = true } = {}) {
   appState.hasStoredOpenChest = false;
   appState.moveHistory = [];
   appState.clueMoves = 0;
+  resetClueFilter({ silent: true });
   buildWordPool();
   renderDeck();
   renderSequence();
@@ -718,6 +806,19 @@ function bindEvents() {
   if (elements.gateForm) {
     elements.gateForm.addEventListener('submit', handleGateSubmit);
   }
+  elements.clueSearch?.addEventListener('input', (event) => {
+    searchFilter = String(event.target?.value || '');
+    renderDeck();
+  });
+  elements.clearClueSearch?.addEventListener('click', () => {
+    resetClueFilter();
+  });
+  elements.targetSlot?.addEventListener('change', () => {
+    if (searchFilter) {
+      return;
+    }
+    renderDeck();
+  });
   elements.navigation.forEach((button) => {
     button.addEventListener('click', () => {
       const target = button.dataset.step;
@@ -739,6 +840,7 @@ function bindEvents() {
     localStorage.removeItem(STAGE_KEYS.journal);
     appState = { ...DEFAULT_STATE, sequence: Array(ADVENTURE.targetSequence.length).fill(null) };
     appState.moveHistory = [];
+    resetClueFilter({ silent: true });
     initializePuzzleState();
     setActiveView('landing', { store: false });
     setGateMessage('Adventure reset. Enter password to begin again.');

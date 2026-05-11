@@ -21,6 +21,9 @@ This surface is a separate implementation for `Hardik-S/1235` that preserves the
 - Explicit failure feedback states for clue alignment and numeric validation.
 - Reward state now visibly transitions to an open/closed status panel.
 - Added reversible clue actions with move history (up to 10 snapshots) and Undo control to correct accidental placements without restarting.
+- Added explicit clue slot chooser (`Slot 1`-`6`) and deck search filtering to reduce sequence-entry friction.
+- Added live action trail panel with the last few edit operations and local timestamps.
+- Added direct slot replacement behavior to keep editing fast while preserving move-history integrity.
 
 ## Data & mapping
 
@@ -33,20 +36,27 @@ This surface is a separate implementation for `Hardik-S/1235` that preserves the
 
 ## Decision log for this run
 
-- Kept the existing four-step adventure sequence (`Landing` -> `Star Map` -> `Sequence` -> `Treasure`) intact to preserve baseline behavior.
-- Added only a focused UX correction loop improvement (`undo`) to avoid introducing branchy gameplay logic in this continuation pass.
-- Kept logic and storage strategy static and local-only (`localStorage`) to avoid changing the repo deployment assumptions.
+- Continued the existing `modern/` path from `legacy-rebuild/1235-20260511-1454`.
+- Kept the existing four-step adventure sequence (`Landing` -> `Star Map` -> `Sequence` -> `Treasure`) intact.
+- Focused this increment on editor controls and action visibility:
+  - clue slot chooser,
+  - deck search,
+  - trail history panel,
+  - and replacement-safe edit operations.
+- Preserved local-only storage strategy to avoid changing deployment assumptions.
 
 ## Run details
 
-- Branch: `legacy-rebuild/1235-20260510-2221`
-- Worktree: `automation-runs/legacy-rebuild/worktrees/1235-20260510-2221`
+- Branch: `legacy-rebuild/1235-20260511-150728`
+- Worktree: `automation-runs/legacy-rebuild/worktrees/1235-20260511-150728`
 - Stack: static HTML/CSS/JS (`modern/index.html`, `modern/styles.css`, `modern/app.js`)
 
 ## Local verification notes
 
 - Manual interaction checklist:
   - landing unlock message appears and remains accessible after correct password entry,
-  - sequence panel supports add/remove actions,
+  - sequence panel supports targeted placement and replacement in a selected slot,
+  - filter search quickly narrows clue options,
+  - action trail shows the recent edit trail,
   - wrong sequence feedback appears,
   - reward inputs enforce whole-number values and unlock only on exact match.

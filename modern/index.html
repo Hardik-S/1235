@@ -57,6 +57,10 @@
             <h3>Adventure Journal</h3>
             <ul id="journal" class="journal"></ul>
           </article>
+          <article class="panel panel--faint" aria-live="polite">
+            <h3>Action Trail</h3>
+            <ul id="moveTrail" class="journal"></ul>
+          </article>
         </section>
 
         <section id="map" class="view" data-view="map" hidden>
@@ -83,8 +87,23 @@
             <div class="sequence-grid">
               <section class="sequence-column">
                 <header>
-                  <h3>Clue Cache</h3>
-                  <p class="body-copy">Tap one clue to place it in the next empty slot.</p>
+                <h3>Clue Cache</h3>
+                  <p class="body-copy">Tap one clue to place it in the selected slot or in the next empty slot.</p>
+                  <div class="inline-form inline-form--tight clue-controls">
+                    <label for="targetSlot" class="sr-only">Target slot</label>
+                    <select id="targetSlot">
+                      <option value="auto">Auto (next empty)</option>
+                      <option value="1">Slot 1</option>
+                      <option value="2">Slot 2</option>
+                      <option value="3">Slot 3</option>
+                      <option value="4">Slot 4</option>
+                      <option value="5">Slot 5</option>
+                      <option value="6">Slot 6</option>
+                    </select>
+                    <label for="clueSearch" class="sr-only">Filter clues</label>
+                    <input id="clueSearch" type="search" placeholder="Filter clues by text" autocomplete="off" />
+                    <button id="clearClueSearch" type="button">Clear</button>
+                  </div>
                 </header>
                 <ul id="clueDeck" class="clue-list" aria-label="Clue cache"></ul>
               </section>

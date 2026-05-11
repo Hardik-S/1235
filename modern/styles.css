@@ -182,7 +182,9 @@ main {
 }
 
 #passwordInput,
-.reward-field input {
+.reward-field input,
+#clueSearch,
+#targetSlot {
   border: 1px solid rgba(165, 180, 212, 0.35);
   background: rgba(8, 14, 30, 0.78);
   color: var(--text);
@@ -389,6 +391,28 @@ button:disabled {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.clue-controls {
+  margin-top: 0.6rem;
+  align-items: center;
+}
+
+#targetSlot {
+  min-width: 180px;
+}
+
+#clueSearch {
+  min-width: 170px;
+}
+
+#clearClueSearch {
+  white-space: nowrap;
+}
+
+.move-empty {
+  color: var(--muted);
+  margin: 0;
 }
 
 @media (min-width: 760px) {
