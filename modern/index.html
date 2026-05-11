@@ -89,7 +89,7 @@
                 <ul id="clueDeck" class="clue-list" aria-label="Clue cache"></ul>
               </section>
 
-              <section class="sequence-column">
+            <section class="sequence-column">
                 <header>
                   <h3>Sequence Alignment</h3>
                   <p id="sequenceStatus" class="body-copy">Select clues to fill the timeline.</p>
@@ -99,8 +99,10 @@
                 <p id="sequenceMessage" class="status" role="status" aria-live="polite">Awaiting clues.</p>
 
                 <div class="inline-form inline-form--tight" role="group" aria-label="Sequence helpers">
+                  <button id="undoMove" type="button" disabled>Undo last move</button>
                   <button id="hintButton" type="button">Use Hint</button>
                   <span id="hintBadge" class="chip chip--muted">Hints used: 0 / 2</span>
+                  <span id="undoBadge" class="chip chip--muted">Undo: 0</span>
                   <button id="sequenceReset" type="button">Clear Sequence</button>
                 </div>
               </section>

@@ -20,6 +20,7 @@ This surface is a separate implementation for `Hardik-S/1235` that preserves the
 - Journey metrics showing time on task, move count, hint usage, and reward attempts.
 - Explicit failure feedback states for clue alignment and numeric validation.
 - Reward state now visibly transitions to an open/closed status panel.
+- Added reversible clue actions with move history (up to 10 snapshots) and Undo control to correct accidental placements without restarting.
 
 ## Data & mapping
 
@@ -27,6 +28,14 @@ This surface is a separate implementation for `Hardik-S/1235` that preserves the
 - Added state keys:
   - `legacy1235-modern-state`
   - `legacy1235-modern-journal`
+- Added state history key:
+  - `legacy1235-modern-state.moveHistory` (captured inside the existing saved state object)
+
+## Decision log for this run
+
+- Kept the existing four-step adventure sequence (`Landing` -> `Star Map` -> `Sequence` -> `Treasure`) intact to preserve baseline behavior.
+- Added only a focused UX correction loop improvement (`undo`) to avoid introducing branchy gameplay logic in this continuation pass.
+- Kept logic and storage strategy static and local-only (`localStorage`) to avoid changing the repo deployment assumptions.
 
 ## Run details
 

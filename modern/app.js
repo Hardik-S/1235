@@ -24,6 +24,7 @@ const DEFAULT_STATE = {
   rewardAttempts: 0,
   hasStoredOpenChest: false,
   deckSeed: Date.now(),
+  moveHistory: [],
 };
 
 const normalizeWord = (value = '') =>
@@ -56,6 +57,52 @@ const isValidTreasureValue = (value) => {
 const nowIso = () => new Date().toISOString();
 const elapsedMinutes = (startedAt) => Math.max(0, Date.now() - startedAt) / 60000;
 const TARGET_NORMALIZED = ADVENTURE.targetSequence.map(normalizeWord);
+const MAX_UNDO_STEPS = 10;
+
+function createMoveSnapshot(reason = 'manual') {
+  return {
+    reason,
+    sequenceSlots: sequenceSlots.map((entry) => (entry ? { ...entry } : null)),
+    usedIds: Array.from(usedWordIds),
+    clueMoves: appState.clueMoves,
+    rewardAttempts: appState.rewardAttempts,
+    hintsUsed: appState.hintsUsed,
+    puzzleSolved: appState.puzzleSolved,
+    rewardUnlocked: appState.rewardUnlocked,
+    hasStoredOpenChest: appState.hasStoredOpenChest,
+    timestamp: nowIso(),
+  };
+}
+
+function clampMoveHistory(history = []) {
+  return history.slice(-MAX_UNDO_STEPS);
+}
+
+function syncMoveHistory() {
+  appState.moveHistory = clampMoveHistory(Array.isArray(appState.moveHistory) ? appState.moveHistory : []);
+  if (elements.undoSequence) {
+    elements.undoSequence.disabled = appState.moveHistory.length === 0;
+  }
+  if (elements.undoBadge) {
+    elements.undoBadge.textContent = `Undo: ${appState.moveHistory.length}`;
+  }
+}
+
+function applyMoveSnapshot(snapshot = {}) {
+  const nextSequence = Array.isArray(snapshot.sequenceSlots)
+    ? snapshot.sequenceSlots.map((entry) => (entry ? { ...entry } : null))
+    : Array(ADVENTURE.targetSequence.length).fill(null);
+
+  sequenceSlots = nextSequence;
+  usedWordIds = new Set(Array.isArray(snapshot.usedIds) ? snapshot.usedIds : []);
+  appState.clueMoves = Number.isInteger(snapshot.clueMoves) ? snapshot.clueMoves : appState.clueMoves;
+  appState.rewardAttempts = Number.isInteger(snapshot.rewardAttempts) ? snapshot.rewardAttempts : appState.rewardAttempts;
+  appState.hintsUsed = Number.isInteger(snapshot.hintsUsed) ? snapshot.hintsUsed : appState.hintsUsed;
+  appState.puzzleSolved = !!snapshot.puzzleSolved;
+  appState.rewardUnlocked = !!snapshot.rewardUnlocked;
+  appState.hasStoredOpenChest = !!snapshot.hasStoredOpenChest;
+  appState.sequence = nextSequence.map((entry) => (entry ? { ...entry } : null));
+}
 
 let appState = { ...DEFAULT_STATE };
 let wordPool = [];
@@ -82,6 +129,8 @@ const elements = {
   sequenceSlots: document.getElementById('sequenceSlots'),
   sequenceMessage: document.getElementById('sequenceMessage'),
   sequenceStatus: document.getElementById('sequenceStatus'),
+  undoSequence: document.getElementById('undoMove'),
+  undoBadge: document.getElementById('undoBadge'),
   hintButton: document.getElementById('hintButton'),
   hintBadge: document.getElementById('hintBadge'),
   sequenceReset: document.getElementById('sequenceReset'),
@@ -133,6 +182,7 @@ function loadState() {
       ...parsed,
       sequence: Array.isArray(parsed.sequence) ? parsed.sequence : DEFAULT_STATE.sequence,
       usedIds: Array.isArray(parsed.usedIds) ? parsed.usedIds : [],
+      moveHistory: Array.isArray(parsed.moveHistory) ? parsed.moveHistory : [],
     };
   } catch (error) {
     appState = { ...DEFAULT_STATE };
@@ -308,6 +358,8 @@ function renderDeck() {
         setSequenceMessage('All slots are full. Clear one before adding.', 'error');
         return;
       }
+      appState.moveHistory.push(createMoveSnapshot(`Added ${entry.word}`));
+      syncMoveHistory();
       sequenceSlots[nextOpen] = { ...entry };
       usedWordIds.add(entry.id);
       appState.clueMoves += 1;
@@ -336,6 +388,8 @@ function renderSequence() {
       if (!entry || appState.puzzleSolved) {
         return;
       }
+      appState.moveHistory.push(createMoveSnapshot(`Removed ${entry.word}`));
+      syncMoveHistory();
       usedWordIds.delete(entry.id);
       sequenceSlots[index] = null;
       addJournal(`Removed ${entry.word} from slot ${index + 1}.`);
@@ -454,6 +508,7 @@ function resetPuzzle({ persist = true } = {}) {
   appState.puzzleSolved = false;
   appState.rewardUnlocked = false;
   appState.hasStoredOpenChest = false;
+  appState.moveHistory = [];
   appState.clueMoves = 0;
   buildWordPool();
   renderDeck();
@@ -465,6 +520,24 @@ function resetPuzzle({ persist = true } = {}) {
     appendJournal('Adventure puzzle reset.');
   }
   updateRewardState();
+}
+
+function undoLastMove() {
+  if (!Array.isArray(appState.moveHistory) || appState.moveHistory.length === 0) {
+    setSequenceMessage('No moves to undo.', 'default');
+    return;
+  }
+
+  const lastMove = appState.moveHistory[appState.moveHistory.length - 1];
+  appState.moveHistory = appState.moveHistory.slice(0, -1);
+  applyMoveSnapshot(lastMove);
+  saveState();
+  updatePuzzleState();
+  updateRewardState();
+  syncJourney();
+  syncMoveHistory();
+  appendJournal(`Undid move: ${lastMove?.reason || 'sequence change'}.`);
+  setSequenceMessage('Undo applied to last sequence action.', 'success');
 }
 
 function useHint() {
@@ -615,6 +688,7 @@ function initializePuzzleState() {
     entry && typeof entry === 'object' ? { ...entry } : null,
   );
   usedWordIds = new Set(Array.isArray(appState.usedIds) ? appState.usedIds : []);
+  appState.moveHistory = clampMoveHistory(Array.isArray(appState.moveHistory) ? appState.moveHistory : []);
 
   if (!Array.isArray(appState.sequence) || appState.sequence.length !== ADVENTURE.targetSequence.length) {
     sequenceSlots = Array(ADVENTURE.targetSequence.length).fill(null);
@@ -658,17 +732,20 @@ function bindEvents() {
     });
   });
   elements.hintButton?.addEventListener('click', useHint);
+  elements.undoSequence?.addEventListener('click', undoLastMove);
   elements.sequenceReset?.addEventListener('click', () => resetPuzzle());
   elements.rewardReset?.addEventListener('click', () => {
     localStorage.removeItem(STAGE_KEYS.state);
     localStorage.removeItem(STAGE_KEYS.journal);
     appState = { ...DEFAULT_STATE, sequence: Array(ADVENTURE.targetSequence.length).fill(null) };
+    appState.moveHistory = [];
     initializePuzzleState();
     setActiveView('landing', { store: false });
     setGateMessage('Adventure reset. Enter password to begin again.');
     setSequenceMessage('Sequence reset.');
     setRewardMessage('Trace the star chart ledger and enter each value.');
     updateRewardState();
+    syncMoveHistory();
     renderProgress();
     saveState();
     appendJournal('Full adventure reset.');
@@ -681,12 +758,14 @@ function updatePuzzleState() {
   renderDeck();
   renderSequence();
   evaluateSequence();
+  syncMoveHistory();
 }
 
 function bootstrap() {
   loadState();
   loadJournal();
   initializePuzzleState();
+  syncMoveHistory();
   renderRewardList();
   createRewardInputs();
   renderProgress();
